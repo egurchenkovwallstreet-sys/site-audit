@@ -23,9 +23,27 @@ export function SiteFooter() {
           {SUPPORT_EMAIL}
         </a>
       </p>
-      <nav className={styles.nav} aria-label="Юридические документы">
+      <nav className={styles.nav} aria-label="Разделы сайта">
+        <Link href="/proverka-152fz" className={styles.link}>
+          152‑ФЗ
+        </Link>
+        <span className={styles.sep} aria-hidden>
+          ·
+        </span>
+        <Link href="/audit-sajta-onlajn" className={styles.link}>
+          Аудит онлайн
+        </Link>
+        <span className={styles.sep} aria-hidden>
+          ·
+        </span>
+        <Link href="/besplatnyj-audit-sajta" className={styles.link}>
+          Бесплатный аудит
+        </Link>
+        <span className={styles.sep} aria-hidden>
+          ·
+        </span>
         <Link href="/offer" className={styles.link}>
-          Публичная оферта
+          Оферта
         </Link>
         <span className={styles.sep} aria-hidden>
           ·

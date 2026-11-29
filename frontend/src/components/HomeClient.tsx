@@ -20,8 +20,8 @@ export function HomeClient() {
         <header className={styles.hero}>
           <h1 className={styles.title}>
             <span className={styles.titleLine}>
-              Проверка сайта по 152‑ФЗ, 168‑ФЗ, SEO и техаудит на риски взлома
-              и утечки данных
+              Проверить сайт онлайн: 152‑ФЗ, 168‑ФЗ, SEO и риски взлома и
+              утечки данных
             </span>
             <span className={styles.titleLineAccent}>онлайн · до 10 минут</span>
           </h1>
