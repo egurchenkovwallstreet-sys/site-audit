@@ -13,6 +13,12 @@ LATIN_UI_MARKERS = re.compile(
     re.IGNORECASE,
 )
 
+# Почта и URL не считаем «латиницей в UI» (домен .online, mailto и т.п.).
+_EMAIL_RE = re.compile(
+    r"[a-zA-Z0-9][a-zA-Z0-9._%+-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z]{2,}",
+)
+_URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+
 SKIP_PATH_PARTS = (
     "privacy",
     "politik",
@@ -29,6 +35,12 @@ SKIP_PATH_PARTS = (
 def _path_skipped_for_168(url: str) -> bool:
     path = urlparse(url).path.lower()
     return any(part in path for part in SKIP_PATH_PARTS)
+
+
+def _strip_emails_and_urls(text: str) -> str:
+    text = _URL_RE.sub(" ", text)
+    text = _EMAIL_RE.sub(" ", text)
+    return text
 
 
 def _visible_text_blocks(html: str) -> str:
@@ -51,7 +63,7 @@ def check_fz168_pages(pages: list[tuple[str, str]]) -> list[dict]:
     for url, html in pages:
         if not html or len(html) < 100 or _path_skipped_for_168(url):
             continue
-        text = _visible_text_blocks(html)
+        text = _strip_emails_and_urls(_visible_text_blocks(html))
         for match in LATIN_UI_MARKERS.finditer(text):
             word = match.group(0)
             hits.append((url, word, text[max(0, match.start() - 30) : match.end() + 30]))
