@@ -260,15 +260,15 @@ function pluralRu(
   return many;
 }
 
-/** В блоке штрафов каждое compliance-нарушение считаем критическим (уже ведёт к штрафу). */
-function violationCountPhrase(count: number): string {
-  const word = pluralRu(
-    count,
-    "критическое нарушение",
-    "критических нарушения",
-    "критических нарушений",
+function violationCountPhrase(total: number, critical: number): string {
+  const word = pluralRu(total, "нарушение", "нарушения", "нарушений");
+  const critWord = pluralRu(
+    critical,
+    "критическое",
+    "критических",
+    "критических",
   );
-  return `На вашем сайте найдено ${count} ${word}, которые уже сейчас ведут к штрафам на сумму:`;
+  return `На вашем сайте найдено ${total} ${word}, из них ${critical} ${critWord}, которые влекут к штрафам на сумму до:`;
 }
 
 function vulnerabilityCountPhrase(total: number, critical: number): string {
@@ -279,7 +279,7 @@ function vulnerabilityCountPhrase(total: number, critical: number): string {
     "критические",
     "критических",
   );
-  return `На данный момент всего выявлено ${total} ${word} на вашем сайте, из них ${critical} ${critLabel}, в случае взлома и утечки данных вам грозит штраф`;
+  return `На вашем сайте найдено ${total} ${word}, из них ${critical} ${critLabel}, которые ведут к риску утечки данных и штрафам на сумму до:`;
 }
 
 function TotalsColumns({ ip, legal }: { ip: number; legal: number }) {
@@ -310,6 +310,8 @@ function GrandTotalBlock({
   breachFindings: Finding[];
 }) {
   const complianceCount = complianceFindings.length;
+  const complianceCritical =
+    complianceFindings.filter(isCriticalSummaryFinding).length;
   const breachCount = breachFindings.length;
   const breachCritical = breachFindings.filter(isCriticalSummaryFinding).length;
   const complianceEmpty = complianceCount === 0;
@@ -323,7 +325,6 @@ function GrandTotalBlock({
 
   return (
   <div className={styles.grandTotal}>
-    <p className={styles.grandTotalTitle}>Итого</p>
     <div
       className={`${styles.totalSection} ${styles[`totalSection_${complianceColor}`]}`}
     >
@@ -335,7 +336,7 @@ function GrandTotalBlock({
       ) : (
         <>
           <p className={styles.totalSectionLeadUrgent}>
-            {violationCountPhrase(complianceCount)}
+            {violationCountPhrase(complianceCount, complianceCritical)}
           </p>
           <TotalsColumns ip={compliance.ip} legal={compliance.legal} />
         </>
@@ -354,10 +355,6 @@ function GrandTotalBlock({
             {vulnerabilityCountPhrase(breachCount, breachCritical)}
           </p>
           <TotalsColumns ip={breach.ip} legal={breach.legal} />
-          <p className={styles.totalSectionRepeatLead}>
-            В случае повторного нарушения штрафы могут быть:
-          </p>
-          <TotalsColumns ip={breach.ipRepeat} legal={breach.legalRepeat} />
         </>
       )}
     </div>
@@ -621,6 +618,7 @@ export function ScanResults({
     paymentReturnFlag === "success" &&
     (paymentReturnVariant === "short" || paymentReturnVariant === "extended");
   const fullResultsView = searchParams.get("view") === "full";
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [extendedWait, setExtendedWait] = useState(false);
   const [extraMs, setExtraMs] = useState(EXTEND_WAIT_MS);
   const [restartCount, setRestartCount] = useState(0);
@@ -669,6 +667,12 @@ export function ScanResults({
       setExtendedWait(false);
     }
   }, [paymentSuccessReturn, paymentReturnFlag, fullResultsView]);
+
+  useEffect(() => {
+    if (fullResultsView) {
+      setDetailsOpen(true);
+    }
+  }, [fullResultsView]);
 
   useEffect(() => {
     void fetch("/api/payments/public-config")
@@ -1293,12 +1297,12 @@ export function ScanResults({
           <p className={styles.itemMeta}>{accessFindings[0].description}</p>
         </div>
       ) : null}
-      {complianceClean && revealOutcome ? (
+      {complianceClean && revealOutcome && detailsOpen ? (
         <div className={styles.successBanner}>
           По 152-ФЗ на проверенной странице нарушений со штрафом не найдено.
         </div>
       ) : null}
-      {breachClean && revealOutcome ? (
+      {breachClean && revealOutcome && detailsOpen ? (
         <div className={styles.successBanner}>
           <p className={styles.successBannerLead}>
             По технической проверке уязвимостей и прогнозу утечки замечаний не
@@ -1361,6 +1365,18 @@ export function ScanResults({
                 {paymentNotice}
               </p>
             ) : null}
+            {!compactPaymentView && !noFindingsAtAll ? (
+              <button
+                type="button"
+                className={styles.detailsToggle}
+                aria-expanded={detailsOpen}
+                onClick={() => setDetailsOpen((v) => !v)}
+              >
+                {detailsOpen
+                  ? "Свернуть подробные пояснения"
+                  : "Показать подробные пояснения и список пунктов"}
+              </button>
+            ) : null}
             </>
             ) : (
               <p className={styles.itemMeta}>
@@ -1370,7 +1386,7 @@ export function ScanResults({
               </p>
             )}
 
-            {!compactPaymentView ? (
+            {!compactPaymentView && detailsOpen ? (
             <>
             <section className={styles.sectionBlock} aria-labelledby="facts-heading">
               <h3 id="facts-heading" className={styles.sectionTitle}>

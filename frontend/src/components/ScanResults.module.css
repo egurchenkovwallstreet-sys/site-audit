@@ -425,6 +425,30 @@
   }
 }
 
+.detailsToggle {
+  display: block;
+  width: 100%;
+  margin: calc(0.85rem * var(--ui)) 0 0;
+  padding: calc(0.65rem * var(--ui)) calc(1rem * var(--ui));
+  border: 1px dashed var(--border);
+  border-radius: calc(12px * var(--ui));
+  background: transparent;
+  color: var(--accent);
+  font-size: calc(0.88rem * var(--ui));
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.detailsToggle:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
 .totalsBlock {
   margin-bottom: calc(1.2rem * var(--ui));
   padding: calc(1.2rem * var(--ui)) calc(1.32rem * var(--ui));
