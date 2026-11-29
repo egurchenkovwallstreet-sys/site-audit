@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  OPERATOR_INN,
+  OPERATOR_LEGAL_NAME,
+  OPERATOR_OGRNIP,
+  SITE_URL,
+  SUPPORT_EMAIL,
+} from "@/lib/operatorLegal";
 import styles from "../home.module.css";
 import privacy from "./privacy.module.css";
 
@@ -28,10 +35,25 @@ export default function PrivacyPolicyPage() {
             </p>
             <h2>2. Оператор и контакты</h2>
             <p>
-              Оператор персональных данных: владелец сервиса audit152fz.online.
-              По вопросам обработки персональных данных:{" "}
-              <a href="mailto:e.gurchenkov@yandex.ru">e.gurchenkov@yandex.ru</a>
-              .
+              Оператор персональных данных:
+            </p>
+            <p>
+              {OPERATOR_LEGAL_NAME}
+              <br />
+              ИНН: {OPERATOR_INN}
+              <br />
+              ОГРН/ОГРНИП: {OPERATOR_OGRNIP}
+              <br />
+              Сайт:{" "}
+              <a href={SITE_URL}>{SITE_URL}</a>
+            </p>
+            <p>
+              Оператор направил в Роскомнадзор уведомление об обработке
+              персональных данных в порядке, предусмотренном 152-ФЗ.
+            </p>
+            <p>
+              По вопросам обработки персональных данных и работы Сервиса:{" "}
+              <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
             </p>
             <h2>3. Какие данные обрабатываются</h2>
             <p>

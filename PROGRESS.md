@@ -14,8 +14,11 @@
 
 ## Итерация 2 — домен, self-hardening, UX (2026-11-27 … 2026-11-28)
 
+- [x] **Надёжность скана:** фазы **10+10 мин**, частичный результат, автоповтор при сбое «наш», инциденты в `/admin/dashboard` (`032c3cc`).
+
 - [x] **IDOR:** результаты только по `public_token`, UI `/check/{token}`, API `/api/scans/t/{token}/…` (`97dac2a`).
 - [x] **Self-scan #310:** `/privacy`, футер, заголовки (Next + FastAPI + nginx), `server_tokens`, скрипт `scripts/apply-nginx-security.sh` (`e812336`).
+- [x] **Юрблок Robokassa:** реквизиты ИП Русакова в футере, `/offer`, контакт `Audit152fz.online@yandex.ru` (без телефона в UI).
 - [x] **Hotfix API 500:** middleware security headers — `del` вместо `headers.pop` (`3829335`).
 - [x] **Политика ПДн:** анализ текста с приоритетом страницы `/privacy`, не JS главной (`015498f`).
 - [x] **Nuclei:** таймаут **не** показываем на экране и **не** создаём finding; в API/отчёте тип `coverage` скрыт; дефолт лимита Nuclei **180 с** (`a2b8933`).
