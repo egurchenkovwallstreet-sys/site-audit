@@ -7,7 +7,6 @@ import {
   SITE_URL,
   SUPPORT_EMAIL,
 } from "@/lib/operatorLegal";
-import { SitePageHeader } from "@/components/SitePageHeader";
 import styles from "../home.module.css";
 import privacy from "./privacy.module.css";
 
@@ -19,7 +18,6 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <div className={styles.page}>
-      <SitePageHeader />
       <main className={`${styles.main} ${privacy.main}`}>
         <div className={`${styles.panel} ${privacy.panel}`}>
           <h1 className={privacy.title}>

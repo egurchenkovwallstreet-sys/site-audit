@@ -5,7 +5,7 @@ import { HomePitch } from "./HomePitch";
 import { HomeReportPricing } from "./HomeReportPricing";
 import { ScanForm } from "./ScanForm";
 import { SiteFooter } from "./SiteFooter";
-import { SitePageHeader } from "./SitePageHeader";
+import { ThemeToggle } from "./ThemeToggle";
 import styles from "../app/home.module.css";
 
 export function HomeClient() {
@@ -13,7 +13,9 @@ export function HomeClient() {
 
   return (
     <div className={styles.page}>
-      <SitePageHeader />
+      <header className={styles.header}>
+        <ThemeToggle />
+      </header>
       <main className={styles.main}>
         <header className={styles.hero}>
           <h1 className={styles.title}>

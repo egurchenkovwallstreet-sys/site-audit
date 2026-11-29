@@ -47,8 +47,11 @@ export const metadata: Metadata = {
   },
   robots: { index: true, follow: true },
   icons: {
-    icon: [{ url: "/logo-audit152fz.png", type: "image/png" }],
-    apple: [{ url: "/logo-audit152fz.png", type: "image/png" }],
+    icon: [
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/favicon-48.png", sizes: "48x48", type: "image/png" }],
   },
   other: { google: "notranslate" },
 };

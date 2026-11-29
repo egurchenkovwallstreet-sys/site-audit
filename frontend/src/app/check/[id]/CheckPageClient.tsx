@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ScanResults } from "@/components/ScanResults";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SitePageHeader } from "@/components/SitePageHeader";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import styles from "../../home.module.css";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -25,7 +25,9 @@ export function CheckPageClient({ scanToken }: { scanToken: string }) {
 
   return (
     <div className={styles.page}>
-      <SitePageHeader />
+      <header className={styles.header}>
+        <ThemeToggle />
+      </header>
       <main className={styles.main}>
         <div className={styles.panel}>
           <ScanResults
