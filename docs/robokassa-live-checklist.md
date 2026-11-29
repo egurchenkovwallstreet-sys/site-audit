@@ -2,7 +2,7 @@
 
 Магазин **Audit152fz.online** — статус «Активен».
 
-**Временные цены для проверки:** краткий **11 ₽**, расширенный **13 ₽** (код + `REPORT_PRICE_*_RUB` в `.env`). Потом вернуть **490 / 990**.
+**Цены отчётов:** краткий **490 ₽**, расширенный **990 ₽** (`REPORT_PRICE_*_RUB` в `.env` и UI).
 
 ---
 
@@ -34,8 +34,8 @@ ROBOKASSA_MERCHANT_LOGIN=Audit152fz.online
 ROBOKASSA_PASSWORD1=...
 ROBOKASSA_PASSWORD2=...
 ROBOKASSA_TEST_MODE=false
-REPORT_PRICE_SHORT_RUB=11
-REPORT_PRICE_EXTENDED_RUB=13
+REPORT_PRICE_SHORT_RUB=490
+REPORT_PRICE_EXTENDED_RUB=990
 ```
 
 Перезапуск только backend:
@@ -50,7 +50,7 @@ cd /root/apps/site-audit && docker compose -f docker-compose.yml -f deploy/docke
 curl -s https://audit152fz.online/api/payments/public-config
 ```
 
-Ожидаем: `"payments_enabled": true`, `"prices": {"short": 11, "extended": 13}`.
+Ожидаем: `"payments_enabled": true`, `"prices": {"short": 490, "extended": 990}`.
 
 ---
 
@@ -63,7 +63,7 @@ curl -s https://audit152fz.online/api/payments/public-config
 ## Шаг 4. Боевой тест
 
 1. Завершить скан на https://audit152fz.online  
-2. **Оплатить и скачать** — 11 или 13 ₽ (реальная карта)  
+2. **Оплатить и скачать** — 490 или 990 ₽  
 3. После оплаты — страница `/payment/complete?InvId=...` → **Скачать отчёт** / **На главную**  
 4. Админка → блок **Оплаты** — строка `succeeded`  
 5. Повторное скачивание без повторной оплаты  
@@ -76,11 +76,9 @@ curl -s https://audit152fz.online/api/payments/public-config
 
 ---
 
-## Шаг 5. После успешного теста
+## Шаг 5. Боевые цены
 
-1. В `.env`: `REPORT_PRICE_SHORT_RUB=490`, `REPORT_PRICE_EXTENDED_RUB=990`  
-2. Обновить `frontend/src/lib/operatorLegal.ts` и оферту  
-3. Пересобрать frontend + backend на VPS  
+`REPORT_PRICE_SHORT_RUB=490`, `REPORT_PRICE_EXTENDED_RUB=990` в `.env` на VPS + UI (`operatorLegal.ts`, оферта). После смены — пересборка контейнеров.
 
 ---
 

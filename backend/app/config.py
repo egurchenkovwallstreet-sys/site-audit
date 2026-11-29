@@ -71,8 +71,8 @@ class Settings(BaseSettings):
     robokassa_password1: str = ""
     robokassa_password2: str = ""
     robokassa_test_mode: bool = False
-    report_price_short_rub: int = 11
-    report_price_extended_rub: int = 13
+    report_price_short_rub: int = 490
+    report_price_extended_rub: int = 990
 
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

@@ -13,7 +13,6 @@ export const SITE_URL = "https://audit152fz.online/";
 
 export const SUPPORT_EMAIL = "Audit152fz.online@yandex.ru";
 
-/** Временно 11/13 ₽ для боевой проверки Robokassa; прод — 490/990 через env на бэкенде. */
-export const REPORT_SHORT_PRICE_RUB = 11;
+export const REPORT_SHORT_PRICE_RUB = 490;
 
-export const REPORT_EXTENDED_PRICE_RUB = 13;
+export const REPORT_EXTENDED_PRICE_RUB = 990;
