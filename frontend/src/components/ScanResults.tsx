@@ -1122,8 +1122,8 @@ export function ScanResults({
     }
     if (paymentsEnabled && !paidVariants.has(variant)) {
       return variant === "extended"
-        ? `Оплатить и скачать расширенный · ${price} ₽`
-        : `Оплатить и скачать · ${price} ₽`;
+        ? `Оплатить и скачать расширенный отчёт · ${price} ₽`
+        : `Оплатить и скачать отчёт · ${price} ₽`;
     }
     return variant === "extended"
       ? `Скачать расширенный отчёт · ${price} ₽`
