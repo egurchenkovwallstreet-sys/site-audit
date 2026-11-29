@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   REPORT_EXTENDED_PRICE_RUB,
   REPORT_SHORT_PRICE_RUB,
-  SUPPORT_EMAIL,
 } from "@/lib/operatorLegal";
 import styles from "./HomeReportPricing.module.css";
 
@@ -10,33 +9,22 @@ export function HomeReportPricing() {
   return (
     <section className={styles.wrap} aria-labelledby="pricing-heading">
       <h2 id="pricing-heading" className={styles.title}>
-        Платные отчёты
+        HTML-отчёты после оплаты · проверка на экране бесплатно
       </h2>
-      <p className={styles.lead}>
-        Проверка на экране — бесплатно. HTML-отчёт для разработчика или
-        юриста — после оплаты, сразу скачивается.
-      </p>
       <ul className={styles.tariffs}>
         <li className={styles.card}>
           <span className={styles.price}>{REPORT_SHORT_PRICE_RUB} ₽</span>
-          <span className={styles.name}>Краткий отчёт</span>
-          <span className={styles.desc}>
-            Сводка КоАП, разделы по 152/168‑ФЗ, рискам и SEO — без блока
-            «что сделать».
-          </span>
+          <span className={styles.name}>краткий</span>
+          <span className={styles.desc}>сводка КоАП и разделы без рекомендаций</span>
         </li>
         <li className={styles.card}>
           <span className={styles.price}>{REPORT_EXTENDED_PRICE_RUB} ₽</span>
-          <span className={styles.name}>Расширенный отчёт</span>
-          <span className={styles.desc}>
-            Всё из краткого + резюме и пошаговые рекомендации.
-          </span>
+          <span className={styles.name}>расширенный</span>
+          <span className={styles.desc}>+ резюме и что исправить</span>
         </li>
       </ul>
       <p className={styles.note}>
-        Оплата через Robokassa. Условия —{" "}
-        <Link href="/offer">публичная оферта</Link>. Вопросы:{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+        Robokassa · <Link href="/offer">оферта</Link>
       </p>
     </section>
   );

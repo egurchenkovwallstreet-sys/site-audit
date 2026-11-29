@@ -31,7 +31,6 @@ export function HomeClient() {
             onStarted={(token) => router.push(`/check/${token}`)}
           />
         </div>
-        <HomeReportPricing />
         <HomePitch />
         <p className={styles.scopeNote}>
           152‑ФЗ, 168‑ФЗ, SEO и техаудит (Nuclei). До 30 приоритетных страниц (вход, ссылки,
@@ -41,6 +40,7 @@ export function HomeClient() {
           Сервис выполняет только безопасные проверки. Мы не эксплуатируем
           уязвимости.
         </p>
+        <HomeReportPricing />
         <SiteFooter />
       </main>
     </div>
