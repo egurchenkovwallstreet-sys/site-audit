@@ -15,10 +15,10 @@ from app.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.entities import Payment, PaymentStatus, Scan, ScanStatus
 from app.services.payment_access import (
-    REPORT_PRICES_RUB,
     paid_variants_for_scan,
     payments_gate_active,
     report_price_rub,
+    report_prices_rub,
     scan_payment_succeeded,
 )
 from app.services.robokassa import (
@@ -71,7 +71,7 @@ async def payments_public_config(
 ) -> dict[str, object]:
     return {
         "payments_enabled": payments_gate_active(settings),
-        "prices": dict(REPORT_PRICES_RUB),
+        "prices": report_prices_rub(settings),
     }
 
 
@@ -85,7 +85,7 @@ async def payment_status_for_scan(
     paid = await paid_variants_for_scan(session, scan.id)
     return PaymentStatusResponse(
         payments_enabled=payments_gate_active(settings),
-        prices=dict(REPORT_PRICES_RUB),
+        prices=report_prices_rub(settings),
         paid_variants=paid,
     )
 
@@ -111,7 +111,7 @@ async def create_payment(
     if await scan_payment_succeeded(session, scan.id, variant):
         return PaymentCreateResponse(already_paid=True)
 
-    amount = report_price_rub(variant)
+    amount = report_price_rub(variant, settings)
     payment = Payment(
         scan_id=scan.id,
         amount=amount,

@@ -19,6 +19,10 @@ import {
 } from "@/lib/penaltySanctions";
 import type { PenaltySanctions } from "@/lib/penaltySanctions";
 import { PenaltySanctionsTable } from "./PenaltySanctionsTable";
+import {
+  REPORT_EXTENDED_PRICE_RUB,
+  REPORT_SHORT_PRICE_RUB,
+} from "@/lib/operatorLegal";
 
 type ScanContext = {
   scope?: string;
@@ -125,8 +129,9 @@ const EXTEND_WAIT_MS = 5 * 60 * 1000;
 const MAX_AUTO_RESTARTS = 2;
 const POLL_MS = 3000;
 const POLL_MS_EXTEND = 2000;
-const REPORT_PRICE_SHORT = 490;
-const REPORT_PRICE_EXTENDED = 990;
+
+const REPORT_PRICE_SHORT = REPORT_SHORT_PRICE_RUB;
+const REPORT_PRICE_EXTENDED = REPORT_EXTENDED_PRICE_RUB;
 
 function scanCountdownMs(): number {
   return SCAN_COUNTDOWN_MS;

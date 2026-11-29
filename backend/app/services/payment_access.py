@@ -6,10 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings, get_settings
 from app.models.entities import Payment, PaymentStatus, Scan
 
-REPORT_PRICES_RUB: dict[str, int] = {
-    "short": 490,
-    "extended": 990,
-}
+
+def report_prices_rub(settings: Settings | None = None) -> dict[str, int]:
+    settings = settings or get_settings()
+    return {
+        "short": settings.report_price_short_rub,
+        "extended": settings.report_price_extended_rub,
+    }
 
 
 def payments_gate_active(settings: Settings | None = None) -> bool:
@@ -17,10 +20,11 @@ def payments_gate_active(settings: Settings | None = None) -> bool:
     return settings.robokassa_configured()
 
 
-def report_price_rub(variant: str) -> int:
-    if variant not in REPORT_PRICES_RUB:
+def report_price_rub(variant: str, settings: Settings | None = None) -> int:
+    prices = report_prices_rub(settings)
+    if variant not in prices:
         raise ValueError("unknown variant")
-    return REPORT_PRICES_RUB[variant]
+    return prices[variant]
 
 
 async def scan_payment_succeeded(
@@ -50,7 +54,8 @@ async def paid_variants_for_scan(
         )
         .distinct()
     )
-    return [row[0] for row in result.all() if row[0] in REPORT_PRICES_RUB]
+    prices = report_prices_rub()
+    return [row[0] for row in result.all() if row[0] in prices]
 
 
 async def assert_report_download_allowed(

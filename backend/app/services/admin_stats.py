@@ -15,11 +15,12 @@ from app.services.queue_snapshot import (
 
 PeriodKey = Literal["day", "week", "month", "all"]
 
-# tier в payments совпадает с variant отчёта (short / extended)
-REPORT_PRODUCTS: tuple[tuple[str, str, int], ...] = (
-    ("short", "Краткий отчёт", 490),
-    ("extended", "Расширенный отчёт", 990),
-)
+def _report_products() -> tuple[tuple[str, str, int], ...]:
+    s = get_settings()
+    return (
+        ("short", "Краткий отчёт", s.report_price_short_rub),
+        ("extended", "Расширенный отчёт", s.report_price_extended_rub),
+    )
 
 
 def period_bounds(period: PeriodKey) -> tuple[datetime | None, datetime]:
@@ -203,7 +204,7 @@ async def build_admin_stats(
     ]
     tier_index = {row["tier"]: row for row in payments_by_tier}
     payments_by_report: list[dict[str, Any]] = []
-    for tier, label, list_price_rub in REPORT_PRODUCTS:
+    for tier, label, list_price_rub in _report_products():
         row = tier_index.get(tier, {"count": 0, "amount_rub": 0})
         payments_by_report.append(
             {
