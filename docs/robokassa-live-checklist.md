@@ -15,10 +15,10 @@
 | Идентификатор | `Audit152fz.online` | **точно** как в ЛК (регистр) |
 | Алгоритм хеша | **MD5** | как сейчас |
 | Result URL | `https://audit152fz.online/api/payments/robokassa/result` | Метод **POST**, не GET |
-| Success URL | `https://audit152fz.online/api/payments/robokassa/success` | GET ок |
-| Fail URL | `https://audit152fz.online/api/payments/robokassa/fail` | GET ок |
+| Success URL | `https://audit152fz.online/payment/complete` | GET; можно также `.../api/payments/robokassa/success` → редирект на `/payment/complete` |
+| Fail URL | `https://audit152fz.online/payment/fail` | GET; можно также `.../api/payments/robokassa/fail` → редирект на `/payment/fail` |
 
-Сейчас у вас все три URL ведут на `https://audit152fz.online/` — **Result обязательно поменять на POST и `/api/.../result`**, иначе оплата пройдёт, а отчёт не откроется.
+Не ставьте Success/Fail на главную `/` — после оплаты пользователь попадёт на новую проверку вместо скачивания отчёта.
 
 Пароль №1 / №2 — **скопировать** (кнопка «показать»), не светить в чатах.
 
@@ -64,7 +64,7 @@ curl -s https://audit152fz.online/api/payments/public-config
 
 1. Завершить скан на https://audit152fz.online  
 2. **Оплатить и скачать** — 11 или 13 ₽ (реальная карта)  
-3. Вернуться на `/check/{token}?payment=success` — скачать HTML  
+3. После оплаты — страница `/payment/complete?InvId=...` → **Скачать отчёт** / **На главную**  
 4. Админка → блок **Оплаты** — строка `succeeded`  
 5. Повторное скачивание без повторной оплаты  
 

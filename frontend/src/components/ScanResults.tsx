@@ -615,6 +615,11 @@ export function ScanResults({
   );
   const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
   const searchParams = useSearchParams();
+  const paymentReturnFlag = searchParams.get("payment");
+  const paymentReturnVariant = searchParams.get("variant");
+  const paymentSuccessReturn =
+    paymentReturnFlag === "success" &&
+    (paymentReturnVariant === "short" || paymentReturnVariant === "extended");
   const [extendedWait, setExtendedWait] = useState(false);
   const [extraMs, setExtraMs] = useState(EXTEND_WAIT_MS);
   const [restartCount, setRestartCount] = useState(0);
@@ -651,6 +656,14 @@ export function ScanResults({
       /* ignore */
     }
   }, [scanToken]);
+
+  useEffect(() => {
+    if (paymentSuccessReturn || paymentReturnFlag === "fail") {
+      setCountdownSettled(true);
+      setAccelerating(false);
+      setExtendedWait(false);
+    }
+  }, [paymentSuccessReturn, paymentReturnFlag]);
 
   useEffect(() => {
     void fetch("/api/payments/public-config")
@@ -913,8 +926,10 @@ export function ScanResults({
   ]);
 
   const revealOutcome =
-    scanTerminal && countdownSettled && !accelerating;
-  const loaderVisible = !revealOutcome;
+    (scanTerminal && countdownSettled && !accelerating) ||
+    (paymentSuccessReturn && scan?.status === "completed");
+  const loaderVisible =
+    !revealOutcome && !(paymentSuccessReturn && scan?.status === "completed");
 
   const { complianceFindings, seoFindings, breachFindings, accessFindings } =
     useMemo(() => {
@@ -1108,8 +1123,43 @@ export function ScanResults({
       : `Скачать отчёт · ${price} ₽`;
   }
 
+  const compactPaymentView =
+    paymentSuccessReturn && scan?.status === "completed";
+
   return (
     <section className={styles.wrap}>
+      {compactPaymentView ? (
+        <div className={styles.paymentReturnPanel} role="status">
+          <h2 className={styles.paymentReturnTitle}>Оплата прошла</h2>
+          <p className={styles.itemMeta}>
+            Скачайте HTML-отчёт или вернитесь на главную. Полный список
+            замечаний — по ссылке ниже.
+          </p>
+          <div className={styles.paymentReturnActions}>
+            <button
+              type="button"
+              className={styles.reportBtnShort}
+              disabled={reportDownload !== "idle"}
+              onClick={() =>
+                void downloadPaidReport(
+                  paymentReturnVariant as "short" | "extended",
+                )
+              }
+            >
+              {reportDownload === paymentReturnVariant
+                ? "Готовим файл…"
+                : "Скачать отчёт"}
+            </button>
+            <button
+              type="button"
+              className={styles.headBtnHome}
+              onClick={onReset}
+            >
+              На главную
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className={styles.head}>
         <h2 className={styles.title}>Результат</h2>
         <div className={styles.headActions}>
@@ -1252,6 +1302,8 @@ export function ScanResults({
       {revealOutcome && scan?.status === "completed" ? (
         noFindingsAtAll ? null : (
           <>
+            {!compactPaymentView ? (
+            <>
             <div className={styles.totalsBlock} role="status">
               <GrandTotalBlock
                 compliance={complianceSanctions}
@@ -1297,7 +1349,17 @@ export function ScanResults({
                 {paymentNotice}
               </p>
             ) : null}
+            </>
+            ) : (
+              <p className={styles.itemMeta}>
+                <Link href={`/check/${scanToken}`}>
+                  Показать полный список замечаний на экране
+                </Link>
+              </p>
+            )}
 
+            {!compactPaymentView ? (
+            <>
             <section className={styles.sectionBlock} aria-labelledby="facts-heading">
               <h3 id="facts-heading" className={styles.sectionTitle}>
                 Выявленные нарушения (факты)
@@ -1386,6 +1448,8 @@ export function ScanResults({
                 <p className={styles.sectionEmpty}>Почта не найдена.</p>
               )}
             </section>
+            </>
+            ) : null}
           </>
         )
       ) : null}

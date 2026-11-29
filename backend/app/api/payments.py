@@ -59,10 +59,49 @@ def _result_url(settings: Settings) -> str:
     return f"{base}/api/payments/robokassa/result"
 
 
+def _payment_return_url(settings: Settings, path: str) -> str:
+    base = settings.public_site_url.rstrip("/")
+    return f"{base}{path}"
+
+
 def _check_url(settings: Settings, token: str, variant: str, payment_flag: str) -> str:
     base = settings.public_site_url.rstrip("/")
     q = urlencode({"payment": payment_flag, "variant": variant})
     return f"{base}/check/{token}?{q}"
+
+
+class PaymentInvInfoResponse(BaseModel):
+    inv_id: int
+    variant: str
+    amount: int
+    status: str
+    scan_token: str
+    target_url: str
+    scan_completed: bool
+    paid: bool
+
+
+@router.get("/inv/{inv_id}", response_model=PaymentInvInfoResponse)
+async def payment_by_inv_id(
+    inv_id: int,
+    session: AsyncSession = Depends(get_db),
+) -> PaymentInvInfoResponse:
+    payment = await session.get(Payment, inv_id)
+    if payment is None or payment.scan_id is None:
+        raise HTTPException(status_code=404, detail="Платёж не найден.")
+    scan = await session.get(Scan, payment.scan_id)
+    if scan is None:
+        raise HTTPException(status_code=404, detail="Проверка не найдена.")
+    return PaymentInvInfoResponse(
+        inv_id=payment.id,
+        variant=payment.tier,
+        amount=payment.amount,
+        status=payment.status,
+        scan_token=scan.public_token,
+        target_url=scan.target_url,
+        scan_completed=scan.status == ScanStatus.COMPLETED.value,
+        paid=payment.status == PaymentStatus.SUCCEEDED.value,
+    )
 
 
 @router.get("/public-config")
@@ -135,8 +174,8 @@ async def create_payment(
         inv_id=inv_id,
         amount_rub=amount,
         description=description,
-        success_url=_check_url(settings, scan.public_token, variant, "success"),
-        fail_url=_check_url(settings, scan.public_token, variant, "fail"),
+        success_url=_payment_return_url(settings, "/payment/complete"),
+        fail_url=_payment_return_url(settings, "/payment/fail"),
         result_url=_result_url(settings),
         is_test=settings.robokassa_test_mode,
     )
@@ -221,25 +260,12 @@ async def robokassa_success_redirect(
     session: AsyncSession = Depends(get_db),
     settings: Settings = Depends(_settings),
 ) -> RedirectResponse:
-    """Запасной return URL из ЛК Robokassa, если не передан SuccessURL в счёте."""
-    if InvId:
-        try:
-            inv_id = int(InvId)
-            payment = await session.get(Payment, inv_id)
-            if payment and payment.scan_id:
-                scan = await session.get(Scan, payment.scan_id)
-                if scan:
-                    url = _check_url(
-                        settings,
-                        scan.public_token,
-                        payment.tier,
-                        "success",
-                    )
-                    return RedirectResponse(url, status_code=302)
-        except ValueError:
-            pass
+    """Запасной Success URL из ЛК Robokassa (редирект на страницу «скачать отчёт»)."""
     base = settings.public_site_url.rstrip("/")
-    return RedirectResponse(f"{base}/", status_code=302)
+    if InvId:
+        q = urlencode({"InvId": InvId})
+        return RedirectResponse(f"{base}/payment/complete?{q}", status_code=302)
+    return RedirectResponse(f"{base}/payment/complete", status_code=302)
 
 
 @router.get("/robokassa/fail")
@@ -248,21 +274,8 @@ async def robokassa_fail_redirect(
     session: AsyncSession = Depends(get_db),
     settings: Settings = Depends(_settings),
 ) -> RedirectResponse:
-    if InvId:
-        try:
-            inv_id = int(InvId)
-            payment = await session.get(Payment, inv_id)
-            if payment and payment.scan_id:
-                scan = await session.get(Scan, payment.scan_id)
-                if scan:
-                    url = _check_url(
-                        settings,
-                        scan.public_token,
-                        payment.tier,
-                        "fail",
-                    )
-                    return RedirectResponse(url, status_code=302)
-        except ValueError:
-            pass
     base = settings.public_site_url.rstrip("/")
-    return RedirectResponse(f"{base}/", status_code=302)
+    if InvId:
+        q = urlencode({"InvId": InvId})
+        return RedirectResponse(f"{base}/payment/fail?{q}", status_code=302)
+    return RedirectResponse(f"{base}/payment/fail", status_code=302)
