@@ -1,5 +1,11 @@
+from datetime import datetime, timezone
+
 from app.models.entities import Finding, Scan, ScanStatus
-from app.reports.compose import compose_extended_report, compose_short_report
+from app.reports.compose import (
+    _format_completed_at,
+    compose_extended_report,
+    compose_short_report,
+)
 from app.reports.html_render import render_paid_report_html
 
 
@@ -29,6 +35,13 @@ def _scan() -> Scan:
         status=ScanStatus.COMPLETED.value,
         context_json='{"pages_checked": 22, "privacy_found": true}',
         public_token="test-token-for-paid-report-42",
+    )
+
+
+def test_format_completed_at_moscow():
+    assert (
+        _format_completed_at(datetime(2024, 11, 29, 11, 11, tzinfo=timezone.utc))
+        == "29.11.2024 14:11 (МСК)"
     )
 
 

@@ -1,7 +1,20 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+_MSK = ZoneInfo("Europe/Moscow")
+
+
+def _format_completed_at(dt: datetime | None) -> str:
+    """Время завершения скана для отчёта — по Москве (целевая аудитория 152-ФЗ)."""
+    if dt is None:
+        dt = datetime.now(timezone.utc)
+    elif dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    local = dt.astimezone(_MSK)
+    return local.strftime("%d.%m.%Y %H:%M (МСК)")
 
 from app.data.koap_sanctions import sanctions_for_penalty_code
 from app.models.entities import Finding, Scan
@@ -242,12 +255,11 @@ def _detailed_recommendations(findings: list[Finding]) -> str:
 
 
 def _report_header(scan: Scan, title: str) -> list[str]:
-    completed = scan.completed_at or datetime.now()
     return [
         f"# {title}",
         "",
         f"**Сайт:** {scan.target_url}",
-        f"**Дата проверки:** {completed.strftime('%d.%m.%Y %H:%M UTC')}",
+        f"**Дата проверки:** {_format_completed_at(scan.completed_at)}",
         f"**Номер скана:** {scan.id}",
         "",
     ]

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SitePageHeaderPlaceholder } from "@/components/PaymentReturnLayout";
 import styles from "./payment-return.module.css";
@@ -19,7 +19,6 @@ type InvInfo = {
 
 export function PaymentCompleteClient() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const invId = searchParams.get("InvId") ?? searchParams.get("inv_id");
   const [info, setInfo] = useState<InvInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,16 +109,9 @@ export function PaymentCompleteClient() {
     }
   }
 
-  function openFullResult() {
-    if (!info?.scan_token) {
-      return;
-    }
-    const q = new URLSearchParams({
-      payment: "success",
-      variant: info.variant,
-    });
-    router.push(`/check/${info.scan_token}?${q.toString()}`);
-  }
+  const fullResultHref = info?.scan_token
+    ? `/check/${info.scan_token}?view=full`
+    : null;
 
   const variantLabel =
     info?.variant === "extended" ? "расширенный отчёт" : "краткий отчёт";
@@ -154,14 +146,10 @@ export function PaymentCompleteClient() {
                   На главную
                 </Link>
               </div>
-              {info?.scan_token ? (
-                <button
-                  type="button"
-                  className={styles.linkBtn}
-                  onClick={openFullResult}
-                >
+              {fullResultHref ? (
+                <Link href={fullResultHref} className={styles.linkBtn}>
                   Открыть полный результат проверки на экране
-                </button>
+                </Link>
               ) : null}
             </>
           )}

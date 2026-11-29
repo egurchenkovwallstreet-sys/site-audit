@@ -620,6 +620,7 @@ export function ScanResults({
   const paymentSuccessReturn =
     paymentReturnFlag === "success" &&
     (paymentReturnVariant === "short" || paymentReturnVariant === "extended");
+  const fullResultsView = searchParams.get("view") === "full";
   const [extendedWait, setExtendedWait] = useState(false);
   const [extraMs, setExtraMs] = useState(EXTEND_WAIT_MS);
   const [restartCount, setRestartCount] = useState(0);
@@ -658,12 +659,16 @@ export function ScanResults({
   }, [scanToken]);
 
   useEffect(() => {
-    if (paymentSuccessReturn || paymentReturnFlag === "fail") {
+    if (
+      paymentSuccessReturn ||
+      paymentReturnFlag === "fail" ||
+      fullResultsView
+    ) {
       setCountdownSettled(true);
       setAccelerating(false);
       setExtendedWait(false);
     }
-  }, [paymentSuccessReturn, paymentReturnFlag]);
+  }, [paymentSuccessReturn, paymentReturnFlag, fullResultsView]);
 
   useEffect(() => {
     void fetch("/api/payments/public-config")
@@ -927,9 +932,14 @@ export function ScanResults({
 
   const revealOutcome =
     (scanTerminal && countdownSettled && !accelerating) ||
-    (paymentSuccessReturn && scan?.status === "completed");
+    (paymentSuccessReturn && scan?.status === "completed") ||
+    (fullResultsView && scan?.status === "completed");
   const loaderVisible =
-    !revealOutcome && !(paymentSuccessReturn && scan?.status === "completed");
+    !revealOutcome &&
+    !(
+      (paymentSuccessReturn || fullResultsView) &&
+      scan?.status === "completed"
+    );
 
   const { complianceFindings, seoFindings, breachFindings, accessFindings } =
     useMemo(() => {
@@ -1124,7 +1134,9 @@ export function ScanResults({
   }
 
   const compactPaymentView =
-    paymentSuccessReturn && scan?.status === "completed";
+    paymentSuccessReturn &&
+    scan?.status === "completed" &&
+    !fullResultsView;
 
   return (
     <section className={styles.wrap}>
@@ -1352,7 +1364,7 @@ export function ScanResults({
             </>
             ) : (
               <p className={styles.itemMeta}>
-                <Link href={`/check/${scanToken}`}>
+                <Link href={`/check/${scanToken}?view=full`}>
                   Показать полный список замечаний на экране
                 </Link>
               </p>
