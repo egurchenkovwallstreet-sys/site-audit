@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
 
 from sqlalchemy import delete
@@ -26,14 +25,13 @@ async def run_compliance_scan(
     from app.services.scan_run_meta import (
         effective_time_budget_sec,
         init_run_meta_on_start,
-        read_run_meta,
+        merge_context,
+        write_context,
     )
 
     scan.status = ScanStatus.RUNNING.value
     init_run_meta_on_start(scan)
-    meta = read_run_meta(scan)
-    if meta["phase"] >= 2:
-        await session.execute(delete(Finding).where(Finding.scan_id == scan.id))
+    await session.execute(delete(Finding).where(Finding.scan_id == scan.id))
     await session.commit()
 
     try:
@@ -77,7 +75,7 @@ async def run_compliance_scan(
             context["time_budget_sec"] = int(limit)
             context["scan_max_pages"] = settings.scan_max_pages
             context["nuclei_enabled"] = settings.nuclei_enabled
-            scan.context_json = json.dumps(context, ensure_ascii=False)
+            write_context(scan, merge_context(scan, context))
         for row in rows:
             session.add(
                 Finding(

@@ -27,6 +27,7 @@ from app.services.payment_access import assert_report_download_allowed
 from app.services.scan_access import new_public_token, scan_by_public_token
 from app.services.scan_rate_limit import ScanRateLimitExceeded, assert_scan_rate_allowed
 from app.services.scan_queue import enqueue_and_try_start, queue_metrics
+from app.services.finding_dedupe import dedupe_findings
 from app.services.scan_runner import run_compliance_scan
 from app.config import get_settings
 from app.services.scan_finish import (
@@ -328,9 +329,8 @@ async def get_scan_findings(
     result = await session.execute(
         select(Finding).where(Finding.scan_id == scan.id).order_by(Finding.id)
     )
-    findings = [
-        f for f in result.scalars().all() if f.type != "coverage"
-    ]
+    raw = [f for f in result.scalars().all() if f.type != "coverage"]
+    findings = dedupe_findings(raw)
     return [
         FindingResponse(
             id=f.id,
@@ -354,7 +354,8 @@ async def _scan_findings(session: AsyncSession, scan_id: int) -> list[Finding]:
     result = await session.execute(
         select(Finding).where(Finding.scan_id == scan_id).order_by(Finding.id)
     )
-    return [f for f in result.scalars().all() if f.type != "coverage"]
+    raw = [f for f in result.scalars().all() if f.type != "coverage"]
+    return dedupe_findings(raw)
 
 
 def _validate_outreach_recipient(scan: Scan, to_email: str) -> str:

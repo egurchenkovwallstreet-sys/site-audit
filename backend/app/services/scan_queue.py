@@ -92,6 +92,8 @@ async def fill_scan_slots(run_fn) -> list[int]:
                 scan = await _oldest_queued(session)
                 if scan is None:
                     break
+                scan.status = ScanStatus.RUNNING.value
+                await session.commit()
                 scan_id = scan.id
             _slots_in_use += 1
             launch_scan_worker(scan_id, run_fn)
