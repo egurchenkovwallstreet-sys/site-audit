@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SitePageHeader } from "@/components/SitePageHeader";
 import styles from "../home.module.css";
 import offer from "./offer.module.css";
 import {
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 export default function PublicOfferPage() {
   return (
     <div className={styles.page}>
+      <SitePageHeader />
       <main className={`${styles.main} ${offer.main}`}>
         <div className={`${styles.panel} ${offer.panel}`}>
           <h1 className={offer.title}>

@@ -46,6 +46,10 @@ export const metadata: Metadata = {
       "Онлайн-скан сайта на риски штрафов и технические уязвимости.",
   },
   robots: { index: true, follow: true },
+  icons: {
+    icon: [{ url: "/logo-audit152fz.png", type: "image/png" }],
+    apple: [{ url: "/logo-audit152fz.png", type: "image/png" }],
+  },
   other: { google: "notranslate" },
 };
 
