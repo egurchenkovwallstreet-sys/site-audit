@@ -109,9 +109,10 @@ export function PaymentCompleteClient() {
     }
   }
 
-  const fullResultHref = info?.scan_token
-    ? `/check/${info.scan_token}?view=full`
-    : null;
+  const fullResultHref =
+    info?.scan_token && info.paid
+      ? `/check/${info.scan_token}?view=full&payment=success&variant=${info.variant}`
+      : null;
 
   const variantLabel =
     info?.variant === "extended" ? "расширенный отчёт" : "краткий отчёт";
@@ -148,7 +149,7 @@ export function PaymentCompleteClient() {
               </div>
               {fullResultHref ? (
                 <Link href={fullResultHref} className={styles.linkBtn}>
-                  Открыть полный результат проверки на экране
+                  Показать подробные пояснения и список пунктов
                 </Link>
               ) : null}
             </>

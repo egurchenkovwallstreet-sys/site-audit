@@ -618,7 +618,6 @@ export function ScanResults({
     paymentReturnFlag === "success" &&
     (paymentReturnVariant === "short" || paymentReturnVariant === "extended");
   const fullResultsView = searchParams.get("view") === "full";
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [extendedWait, setExtendedWait] = useState(false);
   const [extraMs, setExtraMs] = useState(EXTEND_WAIT_MS);
   const [restartCount, setRestartCount] = useState(0);
@@ -667,12 +666,6 @@ export function ScanResults({
       setExtendedWait(false);
     }
   }, [paymentSuccessReturn, paymentReturnFlag, fullResultsView]);
-
-  useEffect(() => {
-    if (fullResultsView) {
-      setDetailsOpen(true);
-    }
-  }, [fullResultsView]);
 
   useEffect(() => {
     void fetch("/api/payments/public-config")
@@ -1142,14 +1135,17 @@ export function ScanResults({
     scan?.status === "completed" &&
     !fullResultsView;
 
+  /** Полный список на экране — только после оплаты (или если оплата отключена). */
+  const showFindingsOnScreen =
+    !paymentsEnabled || paidVariants.size > 0;
+
   return (
     <section className={styles.wrap}>
       {compactPaymentView ? (
         <div className={styles.paymentReturnPanel} role="status">
           <h2 className={styles.paymentReturnTitle}>Оплата прошла</h2>
           <p className={styles.itemMeta}>
-            Скачайте HTML-отчёт или вернитесь на главную. Полный список
-            замечаний — по ссылке ниже.
+            Скачайте HTML-отчёт или откройте все пункты с пояснениями на экране.
           </p>
           <div className={styles.paymentReturnActions}>
             <button
@@ -1174,6 +1170,13 @@ export function ScanResults({
               На главную
             </button>
           </div>
+          <p className={styles.itemMeta}>
+            <Link
+              href={`/check/${scanToken}?view=full&payment=success&variant=${paymentReturnVariant ?? "short"}`}
+            >
+              Показать подробные пояснения и список пунктов
+            </Link>
+          </p>
         </div>
       ) : null}
       <div className={styles.head}>
@@ -1297,12 +1300,12 @@ export function ScanResults({
           <p className={styles.itemMeta}>{accessFindings[0].description}</p>
         </div>
       ) : null}
-      {complianceClean && revealOutcome && detailsOpen ? (
+      {complianceClean && revealOutcome && showFindingsOnScreen ? (
         <div className={styles.successBanner}>
           По 152-ФЗ на проверенной странице нарушений со штрафом не найдено.
         </div>
       ) : null}
-      {breachClean && revealOutcome && detailsOpen ? (
+      {breachClean && revealOutcome && showFindingsOnScreen ? (
         <div className={styles.successBanner}>
           <p className={styles.successBannerLead}>
             По технической проверке уязвимостей и прогнозу утечки замечаний не
@@ -1357,7 +1360,7 @@ export function ScanResults({
                 <Link href="/offer">оферта</Link>.
                 {paidVariants.has("short") || paidVariants.has("extended")
                   ? " Оплаченные отчёты можно скачивать повторно."
-                  : null}
+                  : " Подробные пояснения и список пунктов — после оплаты в HTML или на экране."}
               </p>
             ) : null}
             {paymentNotice ? (
@@ -1365,28 +1368,10 @@ export function ScanResults({
                 {paymentNotice}
               </p>
             ) : null}
-            {!compactPaymentView && !noFindingsAtAll ? (
-              <button
-                type="button"
-                className={styles.detailsToggle}
-                aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen((v) => !v)}
-              >
-                {detailsOpen
-                  ? "Свернуть подробные пояснения"
-                  : "Показать подробные пояснения и список пунктов"}
-              </button>
-            ) : null}
             </>
-            ) : (
-              <p className={styles.itemMeta}>
-                <Link href={`/check/${scanToken}?view=full`}>
-                  Показать полный список замечаний на экране
-                </Link>
-              </p>
-            )}
+            ) : null}
 
-            {!compactPaymentView && detailsOpen ? (
+            {!compactPaymentView && showFindingsOnScreen ? (
             <>
             <section className={styles.sectionBlock} aria-labelledby="facts-heading">
               <h3 id="facts-heading" className={styles.sectionTitle}>
