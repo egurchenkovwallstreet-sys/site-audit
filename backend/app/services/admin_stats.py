@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.entities import Finding, Payment, PaymentStatus, Scan, ScanStatus
 from app.config import get_settings
 from app.services.queue_snapshot import (
-    list_queue_peaks,
     queue_high_load_episode_count,
     queue_max_waiting_in_period,
 )
@@ -282,8 +281,6 @@ async def build_admin_stats(
     queue_over_threshold_samples = await queue_high_load_episode_count(
         session, since, threshold=queue_threshold
     )
-    queue_peaks = await list_queue_peaks(session, since=since, limit=15)
-
     return {
         "period": period,
         "from": since.isoformat() if since else None,
@@ -317,7 +314,6 @@ async def build_admin_stats(
             "queue_over_threshold_samples": queue_over_threshold_samples,
             "max_concurrent_scans": settings.scan_queue_max_concurrent,
         },
-        "queue_peaks": queue_peaks,
         "by_status": by_status,
         "new_ips": new_ips_breakdown,
         "payments_by_report": payments_by_report,

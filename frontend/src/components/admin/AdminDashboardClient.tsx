@@ -45,12 +45,6 @@ type StatsPayload = {
     queue_over_threshold_samples: number;
     max_concurrent_scans: number;
   };
-  queue_peaks: {
-    recorded_at: string | null;
-    queued_count: number;
-    running_count: number;
-    max_concurrent: number;
-  }[];
   by_status: { status: string; count: number }[];
   top_target_urls: { url: string; count: number }[];
   new_ips: { client_ip: string; scans_in_period: number }[];
@@ -78,6 +72,13 @@ const PERIOD_HINT: Record<PeriodKey, string> = {
   week: "последние 7 дней",
   month: "последние 30 дней",
   all: "за всё время",
+};
+
+const PERIOD_QUEUE_MAX_LABEL: Record<PeriodKey, string> = {
+  day: "Максимальная очередь за сутки",
+  week: "Максимальная очередь за неделю",
+  month: "Максимальная очередь за месяц",
+  all: "Максимальная очередь за всё время",
 };
 
 function fmtDuration(sec: number | null): string {
@@ -153,24 +154,9 @@ export function AdminDashboardClient() {
     max_concurrent: number;
     alert_threshold: number;
   } | null>(null);
-  const [queueHistory, setQueueHistory] = useState<
-    { recorded_at: string | null; queued_count: number; running_count: number }[]
-  >([]);
-
   const loadQueueLive = useCallback(async () => {
     const res = await fetch("/api/admin/queue/live", { credentials: "include" });
     if (res.ok) setQueueLive(await res.json());
-  }, []);
-
-  const loadQueueHistory = useCallback(async (p: PeriodKey) => {
-    const res = await fetch(
-      `/api/admin/queue/history?period=${p}&limit=80&high_load_only=false`,
-      { credentials: "include" },
-    );
-    if (res.ok) {
-      const data = await res.json();
-      setQueueHistory(data.items ?? []);
-    }
   }, []);
 
   const loadIncidents = useCallback(async () => {
@@ -214,14 +200,16 @@ export function AdminDashboardClient() {
     void load(period);
     void loadIncidents();
     void loadQueueLive();
-    void loadQueueHistory(period);
     const t1 = setInterval(() => void loadIncidents(), 30_000);
-    const t2 = setInterval(() => void loadQueueLive(), 15_000);
+    const t2 = setInterval(() => {
+      void loadQueueLive();
+      void load(period);
+    }, 30_000);
     return () => {
       clearInterval(t1);
       clearInterval(t2);
     };
-  }, [period, load, loadIncidents, loadQueueLive, loadQueueHistory]);
+  }, [period, load, loadIncidents, loadQueueLive]);
 
   async function resolveIncident(id: number) {
     await fetch(`/api/admin/incidents/${id}/resolve`, {
@@ -264,6 +252,8 @@ export function AdminDashboardClient() {
     queueLive?.alert_threshold ?? s?.queue_alert_threshold ?? 5;
   const queuedNow = queueLive?.queued_now ?? s?.queued_now ?? 0;
   const queueAlert = queuedNow >= alertThreshold;
+  const queueMaxRecorded = s?.queue_max_waiting ?? 0;
+  const queueMaxDisplay = Math.max(queueMaxRecorded, queuedNow);
 
   return (
     <main className={styles.wrap}>
@@ -336,80 +326,35 @@ export function AdminDashboardClient() {
           <Section
             id="sec-live"
             title="2. Очередь проверок"
-            hint="Live ~15 с. История — снимки каждые 30 с в БД. Уведомление в журнале при ≥ порога."
+            hint={`Сейчас обновляется ~30 с. Пик считается в фоне; при ≥${s?.queue_alert_threshold ?? 5} — запись в журнале сбоев.`}
           >
-            <div className={styles.kpiRow}>
+            <div className={styles.queueMaxHero}>
+              <p className={styles.queueMaxLabel}>
+                {PERIOD_QUEUE_MAX_LABEL[stats.period as PeriodKey]}
+              </p>
+              <p className={styles.queueMaxValue}>
+                {queueMaxDisplay}{" "}
+                <span className={styles.queueMaxUnit}>
+                  {queueMaxDisplay === 1 ? "проверка" : "проверок"}
+                </span>
+              </p>
+              <p className={styles.emptyNote}>
+                Сколько сайтов одновременно ждало старта (максимум за период, с учётом текущей
+                очереди).
+              </p>
+            </div>
+            <div className={`${styles.kpiRow} ${styles.kpiRowNarrow}`}>
               <Kpi
-                label="Сейчас в очереди"
-                value={queueLive?.queued_now ?? s?.queued_now ?? 0}
-                sub="ожидают старт"
+                label="Сейчас ждут"
+                value={queuedNow}
+                sub="в очереди"
               />
               <Kpi
-                label="Сейчас выполняется"
+                label="Сейчас идёт"
                 value={queueLive?.running_now ?? s?.running_now ?? 0}
-                sub={`макс. параллельно ${queueLive?.max_concurrent ?? s?.max_concurrent_scans ?? 2}`}
-              />
-              <Kpi
-                label="Макс. очередь за период"
-                value={s?.queue_max_waiting ?? 0}
-                sub="пик ожидающих"
-              />
-              <Kpi
-                label={`Снимков при ≥${s?.queue_alert_threshold ?? 5} в очереди`}
-                value={s?.queue_over_threshold_samples ?? 0}
-                sub="за выбранный период"
+                sub={`параллельно до ${queueLive?.max_concurrent ?? s?.max_concurrent_scans ?? 2}`}
               />
             </div>
-            {stats.queue_peaks.length > 0 ? (
-              <>
-                <h3 className={styles.h3}>Пики очереди за период</h3>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th className={styles.thLeft}>Время (UTC)</th>
-                      <th className={styles.thRight}>В очереди</th>
-                      <th className={styles.thRight}>Выполнялось</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stats.queue_peaks.map((row) => (
-                      <tr key={row.recorded_at ?? row.queued_count}>
-                        <td className={styles.urlCell}>{row.recorded_at ?? "—"}</td>
-                        <td className={styles.num}>{row.queued_count}</td>
-                        <td className={styles.num}>{row.running_count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            ) : (
-              <p className={styles.emptyNote}>
-                Пиков за период пока нет — история накапливается после выката (~30 с на точку).
-              </p>
-            )}
-            {queueHistory.length > 0 ? (
-              <>
-                <h3 className={styles.h3}>Последние снимки (хронология)</h3>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th className={styles.thLeft}>Время</th>
-                      <th className={styles.thRight}>Очередь</th>
-                      <th className={styles.thRight}>Running</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {queueHistory.slice(0, 25).map((row) => (
-                      <tr key={row.recorded_at ?? `${row.queued_count}`}>
-                        <td className={styles.urlCell}>{row.recorded_at ?? "—"}</td>
-                        <td className={styles.num}>{row.queued_count}</td>
-                        <td className={styles.num}>{row.running_count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            ) : null}
           </Section>
 
           <Section

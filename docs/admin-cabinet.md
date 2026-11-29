@@ -24,7 +24,7 @@ openssl rand -hex 32
 - `GET /api/admin/stats?period=day|week|month|all` — в т.ч. **новые IP**, **оплаты отчётов** (таблица `payments`, статус `succeeded`)
 - `GET /api/admin/stats/all-periods`
 - `GET /api/admin/queue/live` — очередь сейчас (UI ~15 с)
-- `GET /api/admin/queue/history?period=` — снимки глубины очереди
+- `GET /api/admin/queue/history?period=` — снимки (для отладки; в UI только **макс.** за период)
 - `GET /api/admin/incidents` — сбои и **высокая очередь** ≥5 (обновление ~30 с)
 - `POST /api/admin/incidents/{id}/resolve`
 
