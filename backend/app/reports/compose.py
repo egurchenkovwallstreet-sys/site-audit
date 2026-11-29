@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta, timezone
 
-_MSK = ZoneInfo("Europe/Moscow")
+from app.data.koap_sanctions import sanctions_for_penalty_code
+from app.models.entities import Finding, Scan
+from app.reports.koap_links import KOAP_LAW_TOC, koap_13_11_link
+from app.reports.sanction_totals import contribution, totals_for_findings
+
+# Москва: постоянное UTC+3 (без zoneinfo/tzdata в slim-контейнере).
+_MSK = timezone(timedelta(hours=3))
 
 
 def _format_completed_at(dt: datetime | None) -> str:
@@ -16,10 +21,6 @@ def _format_completed_at(dt: datetime | None) -> str:
     local = dt.astimezone(_MSK)
     return local.strftime("%d.%m.%Y %H:%M (МСК)")
 
-from app.data.koap_sanctions import sanctions_for_penalty_code
-from app.models.entities import Finding, Scan
-from app.reports.koap_links import KOAP_LAW_TOC, koap_13_11_link
-from app.reports.sanction_totals import contribution, totals_for_findings
 
 _TYPE_ORDER = ("compliance", "security", "access", "seo")
 _COVERAGE_TYPE = "coverage"
