@@ -653,6 +653,17 @@ export function ScanResults({
   }, [scanToken]);
 
   useEffect(() => {
+    void fetch("/api/payments/public-config")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { payments_enabled?: boolean } | null) => {
+        if (data && typeof data.payments_enabled === "boolean") {
+          setPaymentsEnabled(data.payments_enabled);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     if (scan?.status !== "completed") {
       return;
     }
@@ -976,6 +987,7 @@ export function ScanResults({
   async function startPayment(variant: "short" | "extended") {
     setReportDownload(variant);
     setPaymentNotice(null);
+    let redirecting = false;
     try {
       const res = await fetch("/api/payments/create", {
         method: "POST",
@@ -987,7 +999,9 @@ export function ScanResults({
         const detail =
           typeof data.detail === "string"
             ? data.detail
-            : "Не удалось создать платёж.";
+            : Array.isArray(data.detail) && data.detail[0]?.msg
+              ? String(data.detail[0].msg)
+              : "Не удалось создать платёж.";
         setPaymentNotice(detail);
         return;
       }
@@ -996,13 +1010,21 @@ export function ScanResults({
         await downloadPaidReport(variant);
         return;
       }
-      if (typeof data.payment_url === "string" && data.payment_url) {
-        window.location.assign(data.payment_url);
+      const payUrl =
+        typeof data.payment_url === "string" ? data.payment_url.trim() : "";
+      if (payUrl) {
+        redirecting = true;
+        setPaymentNotice("Переход на страницу оплаты Robokassa…");
+        window.location.href = payUrl;
         return;
       }
-      setPaymentNotice("Платёжная ссылка не получена.");
+      setPaymentNotice("Платёжная ссылка не получена. Проверьте настройки Robokassa.");
+    } catch {
+      setPaymentNotice("Ошибка сети при создании платежа. Обновите страницу и попробуйте снова.");
     } finally {
-      setReportDownload("idle");
+      if (!redirecting) {
+        setReportDownload("idle");
+      }
     }
   }
 
@@ -1013,12 +1035,8 @@ export function ScanResults({
         `/api/scans/t/${scanToken}/paid-report/download?variant=${variant}`,
       );
       if (res.status === 402) {
-        const data = await res.json().catch(() => ({}));
-        setPaymentNotice(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Сначала оплатите отчёт.",
-        );
+        setPaymentsEnabled(true);
+        await startPayment(variant);
         return;
       }
       if (!res.ok) {
@@ -1048,8 +1066,27 @@ export function ScanResults({
   }
 
   function onReportAction(variant: "short" | "extended") {
-    if (paymentsEnabled && !paidVariants.has(variant)) {
+    if (!paidVariants.has(variant) && paymentsEnabled) {
       void startPayment(variant);
+      return;
+    }
+  if (!paidVariants.has(variant)) {
+      void (async () => {
+        try {
+          const cfgRes = await fetch("/api/payments/public-config");
+          if (cfgRes.ok) {
+            const cfg: { payments_enabled?: boolean } = await cfgRes.json();
+            if (cfg.payments_enabled) {
+              setPaymentsEnabled(true);
+              await startPayment(variant);
+              return;
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+        await downloadPaidReport(variant);
+      })();
       return;
     }
     void downloadPaidReport(variant);
