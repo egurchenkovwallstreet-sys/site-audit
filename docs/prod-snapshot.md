@@ -48,7 +48,8 @@
 - `PAYMENT_RETURN_URL=http://194.87.220.206:8080/reports`
 - Postgres: `POSTGRES_*`, `DATABASE_URL` (пароль только на сервере)
 - SMTP тест: `SMTP_HOST=mailpit`, порт `1025`, `SMTP_ALLOW_UNAUTHENTICATED=true`, `MAILPIT_PUBLIC_URL=http://194.87.220.206:8081`
-- `GIGACHAT_*`, `YOOKASSA_*` — **не настроены** (фаза B)
+- `GIGACHAT_*` — не настроены.
+- `ROBOKASSA_*` — **добавить в `.env` на VPS** (см. `docs/robokassa-setup.md`); до этого скачивание отчётов без гейта.
 
 **Нет в `.env`** (и это нормально): `SCAN_MAX_PAGES`, `SCAN_TIME_BUDGET_SEC`, `PLAYWRIGHT_*`, `NUCLEI_*`, `PASSIVE_PROBE_MAX` — берутся из кода образа.
 

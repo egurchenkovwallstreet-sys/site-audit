@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CheckPageClient } from "./CheckPageClient";
 
 export const metadata: Metadata = {
@@ -12,5 +13,9 @@ type PageProps = {
 
 export default async function CheckPage({ params }: PageProps) {
   const { id: token } = await params;
-  return <CheckPageClient scanToken={token} />;
+  return (
+    <Suspense fallback={null}>
+      <CheckPageClient scanToken={token} />
+    </Suspense>
+  );
 }

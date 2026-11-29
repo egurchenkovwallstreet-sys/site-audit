@@ -65,8 +65,10 @@
 
 ### B3. ЮKassa (шаг 8)
 
-- [ ] Create payment + webhook; запись в `payments`.
-- [ ] Гейт `paid-report/download`; UI оплаты на `/check/{id}`.
+- [x] Robokassa: `POST /api/payments/create`, Result URL, запись в `payments`.
+- [x] Гейт `paid-report/download` при заполненных `ROBOKASSA_*`; UI на `/check/{id}`.
+- [x] Блок тарифов на главной; `docs/robokassa-setup.md`.
+- [ ] Env Robokassa на VPS + тестовый платёж end-to-end.
 - [ ] Тестовый платёж; превью vs полный отчёт — `docs/report-policy.md`.
 
 ### B4. Финал (шаг 12)

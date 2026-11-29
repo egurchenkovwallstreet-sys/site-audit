@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import styles from "./ScanResults.module.css";
 import {
   isCriticalSummaryFinding,
@@ -602,6 +604,12 @@ export function ScanResults({
   const [reportDownload, setReportDownload] = useState<
     "idle" | "short" | "extended"
   >("idle");
+  const [paymentsEnabled, setPaymentsEnabled] = useState(false);
+  const [paidVariants, setPaidVariants] = useState<Set<"short" | "extended">>(
+    () => new Set(),
+  );
+  const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
+  const searchParams = useSearchParams();
   const [extendedWait, setExtendedWait] = useState(false);
   const [extraMs, setExtraMs] = useState(EXTEND_WAIT_MS);
   const [restartCount, setRestartCount] = useState(0);
@@ -617,6 +625,73 @@ export function ScanResults({
     null,
   );
   const [queueLoadMessage, setQueueLoadMessage] = useState(false);
+
+  const refreshPaymentStatus = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/payments/scans/t/${scanToken}/status`);
+      if (!res.ok) return;
+      const data: {
+        payments_enabled: boolean;
+        paid_variants: string[];
+      } = await res.json();
+      setPaymentsEnabled(Boolean(data.payments_enabled));
+      const paid = new Set<"short" | "extended">();
+      for (const v of data.paid_variants ?? []) {
+        if (v === "short" || v === "extended") {
+          paid.add(v);
+        }
+      }
+      setPaidVariants(paid);
+    } catch {
+      /* ignore */
+    }
+  }, [scanToken]);
+
+  useEffect(() => {
+    if (scan?.status !== "completed") {
+      return;
+    }
+    void refreshPaymentStatus();
+  }, [scan?.status, refreshPaymentStatus]);
+
+  useEffect(() => {
+    const flag = searchParams.get("payment");
+    const variant = searchParams.get("variant");
+    if (flag === "fail") {
+      setPaymentNotice(
+        "Оплата не завершена. Попробуйте снова или напишите в поддержку.",
+      );
+      return undefined;
+    }
+    if (flag !== "success" || (variant !== "short" && variant !== "extended")) {
+      return undefined;
+    }
+    setPaymentNotice("Проверяем оплату…");
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      void (async () => {
+        try {
+          const res = await fetch(`/api/payments/scans/t/${scanToken}/status`);
+          if (!res.ok) return;
+          const data: { paid_variants?: string[] } = await res.json();
+          if (data.paid_variants?.includes(variant)) {
+            window.clearInterval(timer);
+            setPaidVariants((prev) => new Set(prev).add(variant));
+            setPaymentNotice("Оплата подтверждена — можно скачать отчёт.");
+          } else if (attempts >= 20) {
+            window.clearInterval(timer);
+            setPaymentNotice(
+              "Оплата ещё не подтвердилась. Подождите минуту и обновите страницу.",
+            );
+          }
+        } catch {
+          /* ignore */
+        }
+      })();
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [searchParams, scanToken]);
 
   useEffect(() => {
     let active = true;
@@ -893,12 +968,54 @@ export function ScanResults({
     }
   }
 
+  async function startPayment(variant: "short" | "extended") {
+    setReportDownload(variant);
+    setPaymentNotice(null);
+    try {
+      const res = await fetch("/api/payments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scan_token: scanToken, variant }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail =
+          typeof data.detail === "string"
+            ? data.detail
+            : "Не удалось создать платёж.";
+        setPaymentNotice(detail);
+        return;
+      }
+      if (data.already_paid) {
+        setPaidVariants((prev) => new Set(prev).add(variant));
+        await downloadPaidReport(variant);
+        return;
+      }
+      if (typeof data.payment_url === "string" && data.payment_url) {
+        window.location.assign(data.payment_url);
+        return;
+      }
+      setPaymentNotice("Платёжная ссылка не получена.");
+    } finally {
+      setReportDownload("idle");
+    }
+  }
+
   async function downloadPaidReport(variant: "short" | "extended") {
     setReportDownload(variant);
     try {
       const res = await fetch(
         `/api/scans/t/${scanToken}/paid-report/download?variant=${variant}`,
       );
+      if (res.status === 402) {
+        const data = await res.json().catch(() => ({}));
+        setPaymentNotice(
+          typeof data.detail === "string"
+            ? data.detail
+            : "Сначала оплатите отчёт.",
+        );
+        return;
+      }
       if (!res.ok) {
         return;
       }
@@ -923,6 +1040,30 @@ export function ScanResults({
     } finally {
       setReportDownload("idle");
     }
+  }
+
+  function onReportAction(variant: "short" | "extended") {
+    if (paymentsEnabled && !paidVariants.has(variant)) {
+      void startPayment(variant);
+      return;
+    }
+    void downloadPaidReport(variant);
+  }
+
+  function reportButtonLabel(variant: "short" | "extended", price: number) {
+    if (reportDownload === variant) {
+      return paymentsEnabled && !paidVariants.has(variant)
+        ? "Переход к оплате…"
+        : "Готовим файл…";
+    }
+    if (paymentsEnabled && !paidVariants.has(variant)) {
+      return variant === "extended"
+        ? `Оплатить и скачать расширенный · ${price} ₽`
+        : `Оплатить и скачать · ${price} ₽`;
+    }
+    return variant === "extended"
+      ? `Скачать расширенный отчёт · ${price} ₽`
+      : `Скачать отчёт · ${price} ₽`;
   }
 
   return (
@@ -1081,29 +1222,39 @@ export function ScanResults({
             <div
               className={styles.reportDownloadRow}
               role="group"
-              aria-label="Скачать отчёт"
+              aria-label="Отчёты"
             >
               <button
                 type="button"
                 className={styles.reportBtnShort}
                 disabled={reportDownload !== "idle"}
-                onClick={() => downloadPaidReport("short")}
+                onClick={() => onReportAction("short")}
               >
-                {reportDownload === "short"
-                  ? "Готовим файл…"
-                  : `Скачать отчёт · ${REPORT_PRICE_SHORT} ₽`}
+                {reportButtonLabel("short", REPORT_PRICE_SHORT)}
               </button>
               <button
                 type="button"
                 className={styles.reportBtnExt}
                 disabled={reportDownload !== "idle"}
-                onClick={() => downloadPaidReport("extended")}
+                onClick={() => onReportAction("extended")}
               >
-                {reportDownload === "extended"
-                  ? "Готовим файл…"
-                  : `Скачать расширенный отчёт · ${REPORT_PRICE_EXTENDED} ₽`}
+                {reportButtonLabel("extended", REPORT_PRICE_EXTENDED)}
               </button>
             </div>
+            {paymentsEnabled ? (
+              <p className={styles.itemMeta}>
+                Оплата через Robokassa. Условия —{" "}
+                <Link href="/offer">оферта</Link>.
+                {paidVariants.has("short") || paidVariants.has("extended")
+                  ? " Оплаченные отчёты можно скачивать повторно."
+                  : null}
+              </p>
+            ) : null}
+            {paymentNotice ? (
+              <p className={styles.itemMeta} role="status">
+                {paymentNotice}
+              </p>
+            ) : null}
 
             <section className={styles.sectionBlock} aria-labelledby="facts-heading">
               <h3 id="facts-heading" className={styles.sectionTitle}>

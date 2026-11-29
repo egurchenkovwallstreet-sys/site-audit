@@ -66,6 +66,12 @@ class Settings(BaseSettings):
     # Веб-интерфейс Mailpit на проде (тест без реального SMTP)
     mailpit_public_url: str = ""
 
+    # Robokassa (оплата отчётов short / extended)
+    robokassa_merchant_login: str = ""
+    robokassa_password1: str = ""
+    robokassa_password2: str = ""
+    robokassa_test_mode: bool = True
+
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
@@ -74,6 +80,13 @@ class Settings(BaseSettings):
             ip.strip()
             for ip in self.scan_rate_limit_bypass_ips.split(",")
             if ip.strip()
+        )
+
+    def robokassa_configured(self) -> bool:
+        return bool(
+            self.robokassa_merchant_login.strip()
+            and self.robokassa_password1.strip()
+            and self.robokassa_password2.strip()
         )
 
     @property

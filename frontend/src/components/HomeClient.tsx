@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { HomePitch } from "./HomePitch";
+import { HomeReportPricing } from "./HomeReportPricing";
 import { ScanForm } from "./ScanForm";
 import { SiteFooter } from "./SiteFooter";
 import { ThemeToggle } from "./ThemeToggle";
@@ -30,6 +31,7 @@ export function HomeClient() {
             onStarted={(token) => router.push(`/check/${token}`)}
           />
         </div>
+        <HomeReportPricing />
         <HomePitch />
         <p className={styles.scopeNote}>
           152‑ФЗ, 168‑ФЗ, SEO и техаудит (Nuclei). До 30 приоритетных страниц (вход, ссылки,

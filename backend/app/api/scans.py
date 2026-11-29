@@ -23,6 +23,7 @@ from app.services.outreach_message import (
 from app.reports.compose import compose_extended_report, compose_short_report
 from app.reports.html_render import render_paid_report_html
 from app.services.client_ip import client_ip_from_request
+from app.services.payment_access import assert_report_download_allowed
 from app.services.scan_access import new_public_token, scan_by_public_token
 from app.services.scan_rate_limit import ScanRateLimitExceeded, assert_scan_rate_allowed
 from app.services.scan_queue import enqueue_and_try_start, queue_metrics
@@ -426,6 +427,7 @@ async def paid_report_download(
             status_code=400,
             detail="variant должен быть short или extended",
         )
+    await assert_report_download_allowed(session, scan, variant)
     findings = await _scan_findings(session, scan.id)
     content, filename = render_paid_report_html(scan, findings, variant)
     return HTMLResponse(
